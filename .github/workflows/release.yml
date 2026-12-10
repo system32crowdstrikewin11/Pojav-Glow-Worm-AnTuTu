@@ -8,15 +8,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {name: AnTuTu, id: com.antutu.ABenchMark}
-          - {name: AnTuTuFull, id: com.antutu.benchmark.full}
-          - {name: Geekbench6, id: com.primatelabs.geekbench6}
-          - {name: 3DMark, id: com.futuremark.dmandroid.application}
-          - {name: AnTuTuCN, id: com.ludashi.benchmark}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -25,31 +16,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/pgw.jks"
-      - name: Build
+      - name: Build all variants
         env:
           KS_PATH: ${{ runner.temp }}/pgw.jks
           VERA_KEYSTORE_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease -PappId=${{ matrix.id }} -Darch=arm64
-      - name: Collect APKs
-        run: |
           mkdir out
-          find app/build/outputs -name '*.apk' | while read f; do
-            cp "$f" "out/PGW-${{ matrix.name }}-$(basename "$f")"
+          VARIANTS="AnTuTu:com.antutu.ABenchMark AnTuTuFull:com.antutu.benchmark.full Geekbench6:com.primatelabs.geekbench6 3DMark:com.futuremark.dmandroid.application AnTuTuCN:com.ludashi.benchmark"
+          for v in $VARIANTS; do
+            name=${v%%:*}
+            id=${v#*:}
+            ./gradlew assembleRelease -PappId=$id -Darch=arm64
+            find app/build/outputs -name '*.apk' | while read f; do
+              cp "$f" "out/PGW-$name-$(basename "$f")"
+            done
+            find app/build/outputs -name '*.apk' -delete
           done
           ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.name }}
-          path: out/*.apk
-  release:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {path: apks, merge-multiple: true}
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('variants-{0}', github.run_number) }}
           name: Benchmark variants
-          files: apks/*.apk
+          files: out/*.apk
