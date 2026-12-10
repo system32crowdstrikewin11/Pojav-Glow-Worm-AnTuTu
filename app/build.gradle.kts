@@ -19,6 +19,7 @@ plugins {
 apply(plugin = "stringfog")
 
 val appPackageName = "net.kdt.pojavlaunch.firefly"
+val effectiveAppId = (project.findProperty("appId") as String?) ?: appPackageName
 val currentVersion = "snowdrop"
 
 var localProperty: Properties? = null
@@ -166,9 +167,9 @@ android {
 
     signingConfigs {
         create("releaseBuild") {
-            storeFile = file("key-store.jks")
+            storeFile = file(System.getenv("KS_PATH") ?: "key-store.jks")
             storePassword = pwd
-            keyAlias = "Firefly"
+            keyAlias = "pgw"
             keyPassword = pwd
         }
         create("customDebug") {
@@ -180,7 +181,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = appPackageName
+        applicationId = effectiveAppId
         minSdk = 26
         targetSdk = 28
         versionCode = 9999999
@@ -210,9 +211,9 @@ android {
                 "proguard-rules.pro"
             )
             signingConfig = signingConfigs.getByName("releaseBuild")
-            resValue("string", "application_package", appPackageName)
-            resValue("string", "storageProviderAuthorities", "${appPackageName}.scoped.gamefolder")
-            resValue("string", "fileProviderAuthorities", "${appPackageName}.scoped.FileFileProvider")
+            resValue("string", "application_package", effectiveAppId)
+            resValue("string", "storageProviderAuthorities", "${effectiveAppId}.scoped.gamefolder")
+            resValue("string", "fileProviderAuthorities", "${effectiveAppId}.scoped.FileFileProvider")
         }
         configureEach {
             resValue("string", "curseforge_api_key", curseForgeApiKey.toString())
