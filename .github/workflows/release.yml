@@ -16,6 +16,7 @@ jobs:
           - {name: AnTuTuFull, id: com.antutu.benchmark.full}
           - {name: Geekbench6, id: com.primatelabs.geekbench6}
           - {name: 3DMark, id: com.futuremark.dmandroid.application}
+          - {name: AnTuTuCN, id: com.ludashi.benchmark}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
