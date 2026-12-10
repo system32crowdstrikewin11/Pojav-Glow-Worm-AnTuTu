@@ -27,11 +27,13 @@ jobs:
           for v in $VARIANTS; do
             name=${v%%:*}
             id=${v#*:}
-            ./gradlew assembleRelease -PappId=$id -Darch=arm64
-            find app/build/outputs -name '*.apk' | while read f; do
-              cp "$f" "out/PGW-$name-$(basename "$f")"
+            for arch in arm64 arm; do
+              ./gradlew assembleRelease -PappId=$id -Darch=$arch
+              find app/build/outputs -name '*.apk' | while read f; do
+                cp "$f" "out/PGW-$name-$(basename "$f")"
+              done
+              find app/build/outputs -name '*.apk' -delete
             done
-            find app/build/outputs -name '*.apk' -delete
           done
           ls -la out
       - uses: softprops/action-gh-release@v2
